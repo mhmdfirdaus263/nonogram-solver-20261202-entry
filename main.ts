@@ -34,7 +34,11 @@ const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // One deterministic work budget for the whole run, shared by all instances so
 // no single puzzle can starve the rest. Units: cells visited by the line DPs
-// plus search nodes. Sized from the practice set with a wide margin.
+// plus search nodes. Sized from the practice set with a wide margin, and
+// sliced per tier in the driver: the puzzles the engines can settle get the
+// generous slices, the ones they measurably cannot get short ones, so the
+// set's total work — and with it the wall time on any machine — stays far
+// inside the limit while every puzzle is still attempted.
 // workFloor lets the driver cap one stage of one instance: the propagation
 // and probing code treats budget.work <= workFloor as exhaustion, so a stage
 // can be given a slice of the budget without touching the rest.
@@ -786,7 +790,15 @@ function solveInstance(id) {
     // Two engines, each with its own slice of the budget so neither can
     // starve the other (or the remaining instances). The exact search is
     // tried first on the smaller puzzles, where it is at its best; on the
-    // large loose ones local search goes first.
+    // large loose ones local search goes first. The large slices are kept
+    // deliberately short: measured on the practice set, the 60-70 tier's
+    // puzzles sit far outside what either engine can close (the exact
+    // search spends its whole slice on a few thousand nodes of a space
+    // orders of magnitude larger, and local search plateaus with most of
+    // its cost unmoved), so a long slice buys nothing there — it only
+    // eats the wall-clock margin the whole set needs on a slower machine
+    // or a harder draw. A short slice still gives each large puzzle a
+    // real attempt and a best-effort grid.
     lsBest = null;
     const runSearch = (cap) => {
       const floor = Math.max(0, budget.work - cap);
@@ -797,8 +809,8 @@ function solveInstance(id) {
       return found;
     };
     if (width * height > 2500) {
-      solved = localSearch(puzzle, 25_000);
-      if (!solved) solved = runSearch(120_000_000);
+      solved = localSearch(puzzle, 7_000);
+      if (!solved) solved = runSearch(40_000_000);
     } else {
       solved = runSearch(200_000_000);
       if (!solved) solved = localSearch(puzzle, 25_000);

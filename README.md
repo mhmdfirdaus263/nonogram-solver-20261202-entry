@@ -35,6 +35,18 @@ randomness, so two runs produce byte-identical output):
    restarts. If a puzzle still resists, the lowest-cost grid found is written
    as a well-formed best-effort answer.
 
+The budget is sliced per tier: the small and medium puzzles, which the
+engines settle, keep generous slices, while the 60–70 tier gets short ones.
+Re-measurement against this tier (propagation and probing strength, probing
+at every search node, a min-flip repair search over row completions, and
+beam search over rows scored by exact column completion counts) showed its
+puzzles — planted at random at density 0.49–0.53, with solution counts low
+enough that a random first row admits a second row only about one time in a
+hundred — sit orders of magnitude beyond any of these methods in the time
+available, so the long slices the tier used to receive bought no points,
+only wall-clock risk on the scored set's fresh draw. The short slices keep
+the attempt honest and the whole set near 8 seconds.
+
 ## Files
 
 - `main.ts` — the whole solver.
@@ -60,5 +72,6 @@ when every row and column clue matches exactly):
 - i007–i010 (the 60–70 puzzles): the exact search and local search both run
   their budget slices without closing them out; the best-effort grids are
   written with every row clue satisfied.
-- Total: 600,000 of 1,000,000; the whole set finishes in ~23 s of the 60 s
-  budget, and a second run produces byte-identical output.
+- Total: 600,000 of 1,000,000; the whole set finishes in ~8 s of the 60 s
+  budget (two runs measured at 8.1 s and 7.9 s), and the second run's
+  output is byte-identical to the first.
